@@ -1,0 +1,39 @@
+# AI Service - FastAPI
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+
+# Document Processing
+pypdf
+python-docx
+openpyxl
+pandas
+
+# OCR
+pytesseract
+Pillow
+
+# Embeddings
+sentence-transformers
+torch
+
+# Vector Database
+asyncpg
+pgvector
+sqlalchemy[asyncio]
+
+# LLM Providers
+google-generativeai
+openai
+httpx
+
+# Task Queue
+celery[redis]
+redis
+
+# Utilities
+pydantic
+pydantic-settings
+numpy
+tiktoken

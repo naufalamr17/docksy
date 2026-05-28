@@ -1,0 +1,93 @@
+name: docksy
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: docksy_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-docksy_db}
+      POSTGRES_USER: ${DB_USERNAME:-docksy_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-docksy_secret}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-docksy_user} -d ${DB_DATABASE:-docksy_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - docksy_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: docksy_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - docksy_network
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: docksy_ai_service
+    restart: unless-stopped
+    ports:
+      - "8100:8100"
+    environment:
+      - APP_NAME=Docksy AI Service
+      - DATABASE_URL=postgresql+asyncpg://${DB_USERNAME:-docksy_user}:${DB_PASSWORD:-docksy_secret}@postgres:5432/${DB_DATABASE:-docksy_db}
+      - REDIS_URL=redis://redis:6379/0
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-google/gemma-7b-it:free}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      - EMBEDDING_DIMENSION=${EMBEDDING_DIMENSION:-384}
+      - DEBUG=${AI_SERVICE_DEBUG:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - docksy_network
+
+  worker:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: docksy_worker
+    restart: unless-stopped
+    command: celery -A app.workers.tasks worker --loglevel=info -P solo
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${DB_USERNAME:-docksy_user}:${DB_PASSWORD:-docksy_secret}@postgres:5432/${DB_DATABASE:-docksy_db}
+      - REDIS_URL=redis://redis:6379/0
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - docksy_network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  docksy_network:
+    driver: bridge

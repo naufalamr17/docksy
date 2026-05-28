@@ -1,0 +1,64 @@
+# Root environment files
+.env
+.env.*
+!.env.example
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+.project
+.settings/
+
+# --- Web (Laravel) ---
+web/vendor/
+web/node_modules/
+web/public/storage
+web/public/hot
+web/public/build
+web/storage/*.key
+web/storage/app/public/*
+web/storage/framework/cache/data/*
+web/storage/framework/sessions/*
+web/storage/framework/testing/*
+web/storage/framework/views/*
+web/storage/logs/*
+web/.phpunit.result.cache
+web/.phpunit.cache
+web/dist/
+web/Homestead.json
+web/Homestead.yaml
+web/_ide_helper.php
+web/.phpactor.json
+
+# Keep storage directory structure
+!web/storage/app/public/.gitignore
+!web/storage/framework/cache/data/.gitignore
+!web/storage/framework/sessions/.gitignore
+!web/storage/framework/testing/.gitignore
+!web/storage/framework/views/.gitignore
+!web/storage/logs/.gitignore
+
+# --- AI Service (Python) ---
+ai-service/venv/
+ai-service/env/
+ai-service/.env
+ai-service/.env.*
+!ai-service/.env.example
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/.pytest_cache/
+**/.coverage
+**/htmlcov/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# Docker
+docker/volumes/
